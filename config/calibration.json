@@ -1,0 +1,183 @@
+{
+  "calibrated": true,
+  "window_rect": {
+    "left": 252,
+    "top": 79,
+    "width": 772,
+    "height": 585
+  },
+  "points": {
+    "tipo_nf_dropdown": [
+      0.111,
+      0.132
+    ],
+    "tipo_nf_opcao_saida": [
+      0.065,
+      0.186
+    ],
+    "emissao_header": [
+      0.172,
+      0.132
+    ],
+    "saida_header": [
+      0.268,
+      0.132
+    ],
+    "numero_nf_header": [
+      0.505,
+      0.132
+    ],
+    "serie_flexx": [
+      0.62,
+      0.132
+    ],
+    "tab_dados_nf": [
+      0.13,
+      0.193
+    ],
+    "tab_dados_cte": [
+      0.375,
+      0.193
+    ],
+    "tab_notas_fiscais": [
+      0.62,
+      0.193
+    ],
+    "destinatario": [
+      0.1,
+      0.275
+    ],
+    "cfop_seq": [
+      0.45,
+      0.48
+    ],
+    "vr_total_servico": [
+      0.91,
+      0.48
+    ],
+    "coluna_livro_dropdown": [
+      0.193,
+      0.545
+    ],
+    "coluna_livro_opcao_icms": [
+      0.075,
+      0.618
+    ],
+    "base_icms": [
+      0.27,
+      0.545
+    ],
+    "aliquota_icms": [
+      0.4,
+      0.545
+    ],
+    "btn_adicionar_valores_livro": [
+      0.755,
+      0.608
+    ],
+    "transportadora": [
+      0.062,
+      0.305
+    ],
+    "carro": [
+      0.075,
+      0.372
+    ],
+    "viagem": [
+      0.2,
+      0.372
+    ],
+    "btn_caminhao_viagem": [
+      0.298,
+      0.365
+    ],
+    "fibeoreq_seta_azul": [
+      0.8225,
+      0.8855
+    ],
+    "remetente": [
+      0.145,
+      0.465
+    ],
+    "volume_m3": [
+      0.31,
+      0.55
+    ],
+    "produto_predominante": [
+      0.65,
+      0.55
+    ],
+    "chave_acesso": [
+      0.25,
+      0.285
+    ],
+    "nf_emissao": [
+      0.278,
+      0.378
+    ],
+    "nf_volume": [
+      0.5,
+      0.378
+    ],
+    "nf_peso_bruto": [
+      0.102,
+      0.468
+    ],
+    "nf_peso_liquido": [
+      0.2,
+      0.468
+    ],
+    "nf_total_produtos": [
+      0.32,
+      0.468
+    ],
+    "nf_total_kg": [
+      0.6,
+      0.345
+    ],
+    "btn_adicionar_nf_seta_azul": [
+      0.92,
+      0.555
+    ],
+    "popup_cte_avulso_yes": [
+      0.505,
+      0.832
+    ],
+    "popup_cte_avulso_ok": [
+      0.702,
+      0.842
+    ],
+    "popup_contabil_yes": [
+      0.525,
+      0.828
+    ],
+    "popup_viagem_yes": [
+      0.405,
+      0.775
+    ]
+  },
+  "ocr_boxes": {
+    "numero_nf_gerado": [
+      0.45,
+      0.112,
+      0.565,
+      0.155
+    ],
+    "valor_icms": [
+      0.475,
+      0.525,
+      0.595,
+      0.565
+    ],
+    "viagem_numero": [
+      0.16,
+      0.352,
+      0.238,
+      0.392
+    ]
+  },
+  "disquete_pos": [
+    67,
+    60
+  ]
+}

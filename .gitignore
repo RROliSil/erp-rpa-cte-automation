@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Arquivos temporários do Excel e backups locais
+~$*.xlsx
+~$*.xlsm
+backups/
+
+# Dados de runtime e logs
+logs/
+data/
+
+# Artefatos de build PyInstaller
+build/
+dist/
+*.spec
+CTeAvulso.exe
+
+# PDF grande e planilha de dados corporativos (manter apenas código e cérebro versionados, ou ajustar conforme política)
+*.pdf
+*.xlsx
