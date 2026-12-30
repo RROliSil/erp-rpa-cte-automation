@@ -59,10 +59,7 @@ class CTeControlPanel:
         self.var_topmost = tk.BooleanVar(value=True)
         self.var_viagem = tk.StringVar(value=self.db.get_daily_viagem())
         self.var_auto_viagem = tk.BooleanVar(value=False)
-        self.var_dry_run = tk.BooleanVar(value=False)
-        self.var_auto_next = tk.BooleanVar(value=False)
         self.var_auto_save = tk.BooleanVar(value=False)
-        self.var_cte_gerado = tk.StringVar(value="")
         self.var_status = tk.StringVar(value="Pronto para iniciar")
 
         self._build_ui()
@@ -137,15 +134,6 @@ class CTeControlPanel:
             variable=self.var_auto_viagem,
         ).pack(side=tk.LEFT)
 
-        row_flags = ttk.Frame(frm_opts)
-        row_flags.pack(fill=tk.X, pady=(4, 0))
-        ttk.Checkbutton(row_flags, text="Simulação (Dry-Run)", variable=self.var_dry_run).pack(side=tk.LEFT)
-        ttk.Checkbutton(
-            row_flags,
-            text="Auto-preencher próximo ao registrar",
-            variable=self.var_auto_next,
-        ).pack(side=tk.RIGHT)
-
         row_auto = ttk.Frame(frm_opts)
         row_auto.pack(fill=tk.X, pady=(4, 0))
         ttk.Checkbutton(
@@ -216,29 +204,7 @@ class CTeControlPanel:
             foreground="#0f172a",
             wraplength=410,
         )
-        self.lbl_status.pack(fill=tk.X, pady=(6, 6))
-
-        ttk.Separator(frm_exec, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=4)
-
-        row_cte = ttk.Frame(frm_exec)
-        row_cte.pack(fill=tk.X)
-        ttk.Label(row_cte, text="CT-e Gerado:").pack(side=tk.LEFT)
-        ttk.Entry(row_cte, textvariable=self.var_cte_gerado, width=14, font=("Segoe UI", 9, "bold")).pack(
-            side=tk.LEFT, padx=(6, 6)
-        )
-        ttk.Button(row_cte, text="Ler OCR", width=10, command=self._ocr_cte_now).pack(side=tk.LEFT, padx=(0, 6))
-        self.btn_save_cte = tk.Button(
-            row_cte,
-            text="✓ Registrar & Avançar",
-            bg="#15803d",
-            fg="white",
-            font=("Segoe UI", 8, "bold"),
-            relief=tk.FLAT,
-            padx=8,
-            pady=4,
-            command=self._register_cte_and_advance,
-        )
-        self.btn_save_cte.pack(side=tk.RIGHT)
+        self.lbl_status.pack(fill=tk.X, pady=(6, 2))
 
         # --- Log ---
         frm_log = ttk.LabelFrame(main, text="Log de Execução", padding=4)
@@ -413,13 +379,11 @@ class CTeControlPanel:
     def _prev_pedido(self) -> None:
         if self.summary and self.current_index > 0:
             self.current_index -= 1
-            self.var_cte_gerado.set("")
             self._render_current_pedido()
 
     def _next_pedido(self) -> None:
         if self.summary and self.current_index + 1 < len(self.summary.pending_pedidos):
             self.current_index += 1
-            self.var_cte_gerado.set("")
             self._render_current_pedido()
 
     def _set_running_state(self, running: bool) -> None:
@@ -534,7 +498,7 @@ class CTeControlPanel:
             messagebox.showinfo("Fila concluída", "Não há pedidos pendentes para preencher.")
             return
 
-        if not self.var_dry_run.get() and not self.config.calibration.get("calibrated"):
+        if not self.config.calibration.get("calibrated"):
             proceed = messagebox.askyesno(
                 "Janela não calibrada",
                 "A janela FIRFOREG ainda não foi calibrada neste computador.\n"
@@ -550,13 +514,12 @@ class CTeControlPanel:
 
         self._set_running_state(True)
         self.stop_event.clear()
-        self.var_cte_gerado.set("")
 
         def _worker() -> None:
             minimized = False
             try:
                 # Se Modo Automático está marcado e o Disquete ainda não foi calibrado, captura 1 única vez
-                if self.var_auto_save.get() and not self.var_dry_run.get():
+                if self.var_auto_save.get():
                     if self.config.get_disquete_pos() is None:
                         self._set_status(
                             "CALIBRAÇÃO ÚNICA DO DISQUETE: Aponte o mouse no ícone do DISQUETE (Salvar) no Flexx e aperte ESPAÇO",
@@ -578,17 +541,16 @@ class CTeControlPanel:
                             self._set_status("Calibração do Disquete cancelada.", "#dc2626")
                             return
 
-                if not self.var_dry_run.get():
-                    for sec in (2, 1):
-                        if self.stop_event.is_set():
-                            return
-                        self._set_status(
-                            f"Iniciando preenchimento em {sec}s... (não mexa no mouse | ESC cancela)",
-                            "#1d4ed8",
-                        )
-                        time.sleep(1.0)
-                    self._minimize_panel()
-                    minimized = True
+                for sec in (2, 1):
+                    if self.stop_event.is_set():
+                        return
+                    self._set_status(
+                        f"Iniciando preenchimento em {sec}s... (não mexa no mouse | ESC cancela)",
+                        "#1d4ed8",
+                    )
+                    time.sleep(1.0)
+                self._minimize_panel()
+                minimized = True
 
                 driver = FlexxDriver(self.config, self.vision, self.stop_event, self._log)
 
@@ -608,12 +570,12 @@ class CTeControlPanel:
                         pedido=current_ped,
                         viagem=current_viagem,
                         auto_create_viagem=self.var_auto_viagem.get(),
-                        dry_run=self.var_dry_run.get(),
+                        dry_run=False,
                         on_viagem_created=self._on_viagem_created,
                     )
                     self._handle_fill_result(current_ped, result)
 
-                    if self.var_dry_run.get() or not result.success:
+                    if not result.success:
                         break
 
                     # Salva automaticamente (se Modo Automático) ou aguarda o clique manual no Disquete
@@ -639,12 +601,10 @@ class CTeControlPanel:
                         self._log(f"Print de diagnóstico salvo em: {shot}")
                         self._set_status(
                             f"Pedido {current_ped.pedido_frete}: não foi possível confirmar/ler o CT-e após salvar. "
-                            "Confira o Flexx (pode haver aviso na tela) e digite/registre manualmente.",
+                            "Confira o Flexx, anote na planilha se necessário e clique em 'Recarregar' ou 'Próximo ▶'.",
                             "#b45309",
                         )
                         break
-
-                    self.root.after(0, lambda v=cte_num: self.var_cte_gerado.set(v))
 
                     # Validação de sequência contra o último CT-e da planilha (evita erro de OCR como 5 -> 6)
                     seq_ok, seq_warning = self._validate_cte_sequence(current_ped, cte_num)
@@ -694,7 +654,7 @@ class CTeControlPanel:
 
                     def _advance_ui() -> None:
                         try:
-                            self._advance_after_register(trigger_auto_fill=False)
+                            self._advance_after_register()
                         finally:
                             done_ui.set()
 
@@ -747,7 +707,7 @@ class CTeControlPanel:
         if result.success:
             self._set_status(
                 f"AGUARDANDO SALVAMENTO — Pedido {ped.pedido_frete} preenchido! "
-                "Confira no Flexx, clique no DISQUETE e depois use 'Ler OCR' + 'Registrar & Avançar'.",
+                "Confira no Flexx e clique no DISQUETE (Salvar).",
                 "#15803d",
             )
             self.root.after(0, self.root.bell)
@@ -760,26 +720,6 @@ class CTeControlPanel:
         self.stop_event.set()
         self._set_status("Parada solicitada pelo operador.", "#dc2626")
         self._log("Parada manual acionada.")
-
-    def _ocr_cte_now(self) -> None:
-        self._set_status("Lendo 'Número da NF' na tela do Flexx via OCR...", "#1d4ed8")
-
-        def _ocr_worker() -> None:
-            self._minimize_panel()
-            try:
-                driver = FlexxDriver(self.config, self.vision, self.stop_event, self._log)
-                digits = driver.read_cte_gerado_ocr()
-                if digits:
-                    self.root.after(0, lambda: self.var_cte_gerado.set(digits))
-                    self._log(f"OCR capturou CT-e Gerado: {digits}")
-                    self._set_status(f"CT-e lido via OCR: {digits}. Clique OK no Flexx e 'Registrar & Avançar'.", "#15803d")
-                else:
-                    self._log("OCR não conseguiu ler dígitos no campo 'Número da NF'. Digite manualmente.")
-                    self._set_status("Não foi possível ler o CT-e via OCR — digite o número manualmente.", "#b45309")
-            finally:
-                self._restore_panel()
-
-        threading.Thread(target=_ocr_worker, daemon=True).start()
 
     def _validate_cte_sequence(self, ped: PedidoCTe, cte_num: str) -> tuple[bool, str]:
         """Valida se o CT-e lido pelo OCR está em sequência plausível com a linha anterior."""
@@ -797,50 +737,11 @@ class CTeControlPanel:
             return (
                 False,
                 f"ALERTA DE SEQUÊNCIA: OCR leu {new_val}, mas o último CT-e foi {ref_cte} "
-                f"(diferença {diff:+d}). Confira na tela, corrija o campo 'CT-e Gerado' e clique em 'Registrar & Avançar'.",
+                f"(diferença {diff:+d}). Confira no Flexx, anote na planilha e clique em 'Recarregar' ou 'Próximo ▶'.",
             )
         return True, ""
 
-    def _register_cte_and_advance(self) -> None:
-        ped = self._current_pedido()
-        if not ped:
-            return
-        cte_num = self.var_cte_gerado.get().strip()
-        if not cte_num:
-            skip = messagebox.askyesno(
-                "CT-e em branco",
-                "O campo 'CT-e Gerado' está vazio.\nDeseja apenas avançar para o próximo pedido sem gravar na planilha?",
-            )
-            if skip:
-                self._advance_after_register(trigger_auto_fill=False)
-            return
-
-        if not self.var_dry_run.get():
-            paint_rows = bool(self.config.settings.get("rules", {}).get("paint_completed_rows", True))
-            ok, msg = self.excel.write_cte_gerado(ped.row_indices, cte_num, paint_rows=paint_rows)
-            self._log(msg)
-            if not ok:
-                messagebox.showwarning("Aviso ao gravar Excel", msg)
-                return
-        else:
-            self._log(f"[DRY-RUN] Registraria CT-e {cte_num} nas linhas {ped.row_indices}.")
-
-        min_m3 = float(self.config.settings.get("rules", {}).get("min_m3", 0.001))
-        self.db.record_event(
-            pedido_frete=ped.pedido_frete,
-            destinatario=ped.destinatario,
-            frieg_total=ped.frieg_total,
-            m3_lancado=ped.m3_para_lancamento(min_m3),
-            qtd_notas=ped.quantidade_notas,
-            status="CONCLUIDO",
-            viagem=self.var_viagem.get().strip(),
-            cte_gerado=cte_num,
-            mensagem=f"Gravado nas linhas {ped.row_indices}",
-        )
-        self._set_status(f"CT-e {cte_num} registrado para o Pedido {ped.pedido_frete}!", "#15803d")
-        self._advance_after_register(trigger_auto_fill=self.var_auto_next.get())
-
-    def _advance_after_register(self, trigger_auto_fill: bool) -> None:
+    def _advance_after_register(self) -> None:
         if not self.summary:
             return
         # Remove o pedido já concluído da fila ativa
@@ -848,7 +749,6 @@ class CTeControlPanel:
             self.summary.pending_pedidos.pop(self.current_index)
             if self.current_index >= len(self.summary.pending_pedidos):
                 self.current_index = max(0, len(self.summary.pending_pedidos) - 1)
-        self.var_cte_gerado.set("")
         self.lbl_summary.configure(
             text=(
                 f"Pendentes: {len(self.summary.pending_pedidos)} pedidos "
@@ -858,9 +758,6 @@ class CTeControlPanel:
             )
         )
         self._render_current_pedido()
-
-        if trigger_auto_fill and self._current_pedido() is not None:
-            self.root.after(400, self._start_fill_current)
 
     def run(self) -> None:
         self.root.mainloop()
